@@ -376,15 +376,19 @@ function getFormData() {
   });
 
   return {
-    name:        document.getElementById('inp-name').value.trim(),
+    name: document.getElementById('inp-name').value.trim(),
     designation: document.getElementById('inp-designation').value.trim(),
-    company:     document.getElementById('inp-company').value.trim(),
-    phone:       document.getElementById('inp-phone').value.trim(),
-    email:       document.getElementById('inp-email').value.trim(),
+    company: document.getElementById('inp-company').value.trim(),
+    phone: document.getElementById('inp-phone').value.trim(),
+    email: document.getElementById('inp-email').value.trim(),
+
+    website: document.getElementById('inp-website').value.trim(),
+    address: document.getElementById('inp-address').value.trim(),
+
     socials,
     others,
     logo: logoDataURL
-  };
+};
 }
 
 // ─── Toast ───────────────────────────────────────────────────────────────────
@@ -427,7 +431,38 @@ function buildSocialIconsHTML(socials) {
 }
 
 // ─── Generate ────────────────────────────────────────────────────────────────
-async function generateSignatures() {
+
+function buildContactRows(data){
+
+  let rows = '';
+
+  if(data.phone)
+    rows += `<tr>
+      <td style="padding:2px 0;">📞</td>
+      <td style="padding:2px 6px;">${data.phone}</td>
+    </tr>`;
+
+  if(data.email)
+    rows += `<tr>
+      <td style="padding:2px 0;">✉️</td>
+      <td style="padding:2px 6px;">${data.email}</td>
+    </tr>`;
+
+  if(data.website)
+    rows += `<tr>
+      <td style="padding:2px 0;">🌐</td>
+      <td style="padding:2px 6px;">${data.website}</td>
+    </tr>`;
+
+  if(data.address)
+    rows += `<tr>
+      <td style="padding:2px 0;">📍</td>
+      <td style="padding:2px 6px;">${data.address}</td>
+    </tr>`;
+
+  return rows;
+}
+  async function generateSignatures() {
   const data = getFormData();
   if (!data.name || !data.designation || !data.company) {
     showToast('Please fill in Name, Designation, and Company.');
