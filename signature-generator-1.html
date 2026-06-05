@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SignCraft — AI Signature Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0d0d0d; --paper: #f7f4ef; --accent: #c8602a;
+    --accent-light: #f0ddd3; --muted: #7a7165;
+    --border: #d9d4ca; --white: #ffffff; --success: #2a7a4b;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+  header { border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; gap: 0.75rem; background: var(--white); }
+  .logo-mark { width: 30px; height: 30px; background: var(--ink); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--white); font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; }
+  header h1 { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+  header span { font-size: 0.72rem; color: var(--muted); margin-left: 0.2rem; }
+
+  .layout { display: grid; grid-template-columns: 410px 1fr; min-height: calc(100vh - 57px); }
+
+  .form-panel { background: var(--white); border-right: 1px solid var(--border); padding: 1.75rem 1.75rem 3rem; overflow-y: auto; }
+  .panel-title { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--ink); }
+  .field-group { margin-bottom: 1rem; }
+  .field-label { display: block; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem; }
+
+  input[type="text"], input[type="tel"], input[type="email"], input[type="url"] {
+    width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.88rem; background: var(--paper); color: var(--ink);
+    transition: border-color 0.15s, box-shadow 0.15s; outline: none;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); background: var(--white); }
+
+  /* LOGO */
+  #logo-file { position: absolute; width: 1px; height: 1px; opacity: 0; top: 0; left: 0; }
+  .logo-upload-label { display: block; border: 1.5px dashed var(--border); border-radius: 8px; padding: 1.1rem; text-align: center; cursor: pointer; background: var(--paper); transition: border-color 0.15s, background 0.15s; user-select: none; }
+  .logo-upload-label:hover, .logo-upload-label:active { border-color: var(--accent); background: var(--accent-light); }
+  .logo-upload-label .up-icon { font-size: 1.4rem; display: block; margin-bottom: 0.2rem; }
+  .logo-upload-label p { font-size: 0.78rem; color: var(--muted); }
+  .logo-preview-row { display: none; align-items: center; gap: 0.65rem; margin-top: 0.55rem; }
+  .logo-preview-row img { height: 36px; object-fit: contain; border-radius: 4px; border: 1px solid var(--border); }
+  .logo-preview-row span { font-size: 0.75rem; color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .remove-logo-btn { font-size: 0.72rem; background: none; border: none; color: var(--accent); cursor: pointer; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+
+  /* ADDITIONAL INFO */
+  .section-sep { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+
+  /* Dropdown menu for add field */
+  .add-info-wrap { position: relative; }
+  .add-field-btn {
+    display: flex; align-items: center; gap: 0.4rem;
+    background: none; border: 1.5px dashed var(--border); border-radius: 8px;
+    padding: 0.5rem 1rem; font-family: 'DM Sans', sans-serif; font-size: 0.8rem;
+    color: var(--muted); cursor: pointer; width: 100%;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .add-field-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+  .field-dropdown {
+    display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    background: var(--white); border: 1.5px solid var(--border); border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1); z-index: 100; overflow: hidden;
+  }
+  .field-dropdown.open { display: block; }
+  .dropdown-section-title { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0.6rem 0.9rem 0.3rem; }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 0.65rem;
+    padding: 0.6rem 0.9rem; cursor: pointer;
+    font-size: 0.85rem; color: var(--ink);
+    transition: background 0.12s;
+  }
+  .dropdown-item:hover { background: var(--accent-light); }
+  .dropdown-item .d-icon { font-size: 1.1rem; width: 22px; text-align: center; }
+  .dropdown-item .d-label { font-weight: 500; }
+  .dropdown-item .d-sub { font-size: 0.72rem; color: var(--muted); }
+  .dropdown-divider { border: none; border-top: 1px solid var(--border); margin: 0.2rem 0; }
+
+  /* Field rows */
+  .extras-list { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 0.65rem; }
+
+  .extra-row { display: flex; align-items: center; gap: 0.5rem; animation: slideIn 0.18s ease; }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+
+  .extra-row-icon { font-size: 1.2rem; flex-shrink: 0; width: 26px; text-align: center; }
+  .extra-row-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); white-space: nowrap; min-width: 60px; }
+  .extra-row input { flex: 1; min-width: 0; font-size: 0.83rem; }
+  .remove-extra-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 0.3rem; transition: color 0.15s; flex-shrink: 0; }
+  .remove-extra-btn:hover { color: var(--accent); }
+
+  /* two inputs for "other" row */
+  .extra-row.other-row { flex-wrap: wrap; }
+  .other-row .other-inputs { display: flex; gap: 0.4rem; flex: 1; min-width: 0; }
+  .other-row .other-inputs input { flex: 1; min-width: 0; }
+
+  /* GENERATE */
+  .generate-btn { width: 100%; padding: 0.82rem; background: var(--ink); color: var(--white); border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: background 0.15s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .generate-btn:hover { background: #222; }
+  .generate-btn:active { transform: scale(0.98); }
+  .generate-btn:disabled { background: var(--border); cursor: not-allowed; }
+  .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* PREVIEW */
+  .preview-panel { padding: 1.75rem 2rem; overflow-y: auto; }
+  .preview-panel-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .preview-panel-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.5rem; }
+  .signatures-grid { display: flex; flex-direction: column; gap: 1.4rem; }
+
+  .sig-card { background: var(--white); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; transition: box-shadow 0.2s, border-color 0.2s; }
+  .sig-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); border-color: var(--accent); }
+  .sig-card-header { padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); background: var(--paper); display: flex; align-items: center; justify-content: space-between; }
+  .sig-style-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .sig-style-badge { font-size: 0.65rem; padding: 0.18rem 0.5rem; border-radius: 20px; background: var(--accent-light); color: var(--accent); font-weight: 600; }
+  .sig-card-body { padding: 1.4rem; background: white; }
+  .sig-card-actions { padding: 0.6rem 1rem; border-top: 1px solid var(--border); background: var(--paper); display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .copy-btn { padding: 0.38rem 0.85rem; border: 1.5px solid var(--border); border-radius: 7px; background: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--ink); display: flex; align-items: center; gap: 0.3rem; }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .copy-btn.copied { border-color: var(--success); color: var(--success); background: #e8f5ee; }
+
+  .empty-state { text-align: center; padding: 3.5rem 2rem; color: var(--muted); }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--ink); margin-bottom: 0.4rem; }
+  .empty-state p { font-size: 0.82rem; line-height: 1.6; }
+
+  .toast { position: fixed; bottom: 1.25rem; right: 1.25rem; background: var(--ink); color: var(--white); padding: 0.6rem 1rem; border-radius: 8px; font-size: 0.8rem; font-weight: 500; opacity: 0; transform: translateY(8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 999; max-width: 300px; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 750px) {
+    .layout { grid-template-columns: 1fr; }
+    .form-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .preview-panel { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">S</div>
+  <h1>SignCraft <span>— AI Signature Generator</span></h1>
+</header>
+
+<div class="layout">
+  <div class="form-panel">
+    <p class="panel-title">Your Details</p>
+
+    <div class="field-group">
+      <span class="field-label">Full Name *</span>
+      <input type="text" id="inp-name" placeholder="e.g. Alexandra Chen" />
+    </div>
+    <div class="field-group">
+      <span class="field-label">Designation / Title *</span>
+      <input type="text" id="inp-designation" placeholder="e.g. Chief Executive Officer" />
+    </div>
+    <div class="field-group">
+      <span class="field-label">Company *</span>
+      <input type="text" id="inp-company" placeholder="e.g. Meridian Ventures" />
+    </div>
+    <div class="field-group">
+      <span class="field-label">Phone Number</span>
+      <input type="tel" id="inp-phone" placeholder="e.g. +1 (555) 000-1234" />
+    </div>
+    <div class="field-group">
+      <span class="field-label">Email</span>
+      <input type="email" id="inp-email" placeholder="e.g. alex@meridianventures.com" />
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Company Logo (PNG / JPG)</span>
+      <div style="position:relative">
+        <input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+        <label class="logo-upload-label" for="logo-file">
+          <span class="up-icon">🖼️</span>
+          <p>Tap to upload your logo</p>
+        </label>
+      </div>
+      <div class="logo-preview-row" id="logo-preview-row">
+        <img id="logo-preview-img" src="" alt="Logo" />
+        <span id="logo-preview-name"></span>
+        <button class="remove-logo-btn" onclick="removeLogo()">✕ Remove</button>
+      </div>
+    </div>
+
+    <hr class="section-sep" />
+    <p class="panel-title" style="font-size:0.95rem;margin-bottom:0.75rem">Additional Info</p>
+
+    <div class="extras-list" id="extras-list"></div>
+
+    <div class="add-info-wrap" id="add-info-wrap">
+      <button class="add-field-btn" onclick="toggleDropdown()">
+        <span style="font-size:1rem;font-weight:700">＋</span> Add additional info
+      </button>
+      <div class="field-dropdown" id="field-dropdown">
+        <div class="dropdown-section-title">Social Media</div>
+        <div class="dropdown-item" onclick="addSocial('linkedin')">
+          <span class="d-icon">🔵</span>
+          <span class="d-label">LinkedIn</span>
+          <span class="d-sub" style="margin-left:auto">Shows clickable logo</span>
+        </div>
+        <div class="dropdown-item" onclick="addSocial('facebook')">
+          <span class="d-icon">📘</span>
+          <span class="d-label">Facebook</span>
+          <span class="d-sub" style="margin-left:auto">Shows clickable logo</span>
+        </div>
+        <div class="dropdown-item" onclick="addSocial('instagram')">
+          <span class="d-icon">📸</span>
+          <span class="d-label">Instagram</span>
+          <span class="d-sub" style="margin-left:auto">Shows clickable logo</span>
+        </div>
+        <div class="dropdown-item" onclick="addSocial('twitter')">
+          <span class="d-icon">🐦</span>
+          <span class="d-label">Twitter / X</span>
+          <span class="d-sub" style="margin-left:auto">Shows clickable logo</span>
+        </div>
+        <hr class="dropdown-divider" />
+        <div class="dropdown-section-title">Text Info</div>
+        <div class="dropdown-item" onclick="addOther()">
+          <span class="d-icon">✏️</span>
+          <span class="d-label">Other (custom label + text)</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="section-sep" />
+    <button class="generate-btn" id="generate-btn" onclick="generateSignatures()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-label">✦ Generate Signatures with AI</span>
+    </button>
+  </div>
+
+  <div class="preview-panel">
+    <p class="preview-panel-title">Generated Signatures</p>
+    <p class="preview-panel-sub">Fill in your details and click Generate — AI creates 4 distinct style variants.</p>
+    <div class="signatures-grid" id="signatures-grid">
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h3>Your signatures will appear here</h3>
+        <p>Fill in your name, role, and company<br/>then hit the generate button.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<textarea id="clipboard-helper" style="position:fixed;top:-9999px;left:-9999px;opacity:0;" readonly></textarea>
+
+<script>
+// ─── Social media config ────────────────────────────────────────────────────
+const SOCIALS = {
+  linkedin:  { label: 'LinkedIn',    icon: '🔵', color: '#0077B5', placeholder: 'https://linkedin.com/in/yourname',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#0077B5"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>` },
+  facebook:  { label: 'Facebook',    icon: '📘', color: '#1877F2', placeholder: 'https://facebook.com/yourpage',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>` },
+  instagram: { label: 'Instagram',   icon: '📸', color: '#E1306C', placeholder: 'https://instagram.com/yourhandle',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#E1306C"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>` },
+  twitter:   { label: 'Twitter / X', icon: '🐦', color: '#000000', placeholder: 'https://twitter.com/yourhandle',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#000000"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.748l7.73-8.835L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>` },
+};
+
+let logoDataURL = null;
+let extraCount = 0;
+let dropdownOpen = false;
+
+// ─── Logo ────────────────────────────────────────────────────────────────────
+document.getElementById('logo-file').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    logoDataURL = ev.target.result;
+    document.getElementById('logo-preview-img').src = logoDataURL;
+    document.getElementById('logo-preview-name').textContent = file.name;
+    document.getElementById('logo-preview-row').style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+});
+function removeLogo() {
+  logoDataURL = null;
+  document.getElementById('logo-file').value = '';
+  document.getElementById('logo-preview-row').style.display = 'none';
+}
+
+// ─── Dropdown ────────────────────────────────────────────────────────────────
+function toggleDropdown() {
+  dropdownOpen = !dropdownOpen;
+  document.getElementById('field-dropdown').classList.toggle('open', dropdownOpen);
+}
+document.addEventListener('click', e => {
+  if (!document.getElementById('add-info-wrap').contains(e.target)) {
+    dropdownOpen = false;
+    document.getElementById('field-dropdown').classList.remove('open');
+  }
+});
+
+// ─── Add social field ────────────────────────────────────────────────────────
+function addSocial(type) {
+  toggleDropdown();
+  const cfg = SOCIALS[type];
+  const id = ++extraCount;
+  const list = document.getElementById('extras-list');
+  const row = document.createElement('div');
+  row.className = 'extra-row';
+  row.id = `extra-row-${id}`;
+  row.dataset.type = type;
+  row.innerHTML = `
+    <span class="extra-row-icon">${cfg.icon}</span>
+    <span class="extra-row-label">${cfg.label}</span>
+    <input type="url" id="extra-val-${id}" placeholder="${cfg.placeholder}" />
+    <button class="remove-extra-btn" onclick="removeExtra(${id})">✕</button>
+  `;
+  list.appendChild(row);
+}
+
+// ─── Add other (text) field ──────────────────────────────────────────────────
+function addOther() {
+  toggleDropdown();
+  const id = ++extraCount;
+  const list = document.getElementById('extras-list');
+  const row = document.createElement('div');
+  row.className = 'extra-row other-row';
+  row.id = `extra-row-${id}`;
+  row.dataset.type = 'other';
+  row.innerHTML = `
+    <span class="extra-row-icon">✏️</span>
+    <div class="other-inputs">
+      <input type="text" id="extra-lbl-${id}" placeholder="Label (e.g. Skype)" style="max-width:110px" />
+      <input type="text" id="extra-val-${id}" placeholder="Value" />
+    </div>
+    <button class="remove-extra-btn" onclick="removeExtra(${id})">✕</button>
+  `;
+  list.appendChild(row);
+}
+
+function removeExtra(id) {
+  document.getElementById(`extra-row-${id}`)?.remove();
+}
+
+// ─── Collect data ────────────────────────────────────────────────────────────
+function getFormData() {
+  const socials = [];
+  const others  = [];
+
+  document.querySelectorAll('.extra-row').forEach(row => {
+    const id   = row.id.replace('extra-row-', '');
+    const type = row.dataset.type;
+    const val  = document.getElementById(`extra-val-${id}`)?.value.trim();
+    if (!val) return;
+
+    if (type === 'other') {
+      const lbl = document.getElementById(`extra-lbl-${id}`)?.value.trim() || 'Info';
+      others.push({ label: lbl, value: val });
+    } else {
+      const cfg = SOCIALS[type];
+      socials.push({ type, label: cfg.label, url: val, svg: cfg.svg, color: cfg.color });
+    }
+  });
+
+  return {
+    name:        document.getElementById('inp-name').value.trim(),
+    designation: document.getElementById('inp-designation').value.trim(),
+    company:     document.getElementById('inp-company').value.trim(),
+    phone:       document.getElementById('inp-phone').value.trim(),
+    email:       document.getElementById('inp-email').value.trim(),
+    socials,
+    others,
+    logo: logoDataURL
+  };
+}
+
+// ─── Toast ───────────────────────────────────────────────────────────────────
+function showToast(msg, dur = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ─── Clipboard ───────────────────────────────────────────────────────────────
+function copyToClipboard(text, btn, msg) {
+  const orig = btn.innerHTML;
+  const ok = () => {
+    btn.innerHTML = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copied'); }, 2000);
+    showToast(msg);
+  };
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(ok).catch(() => fallback(text, ok));
+  } else { fallback(text, ok); }
+}
+function fallback(text, cb) {
+  const ta = document.getElementById('clipboard-helper');
+  ta.value = text; ta.removeAttribute('readonly');
+  ta.select(); ta.setSelectionRange(0, 99999999);
+  try { document.execCommand('copy'); cb(); }
+  catch { showToast('Could not copy — please copy manually.'); }
+  ta.setAttribute('readonly', '');
+}
+
+// ─── Build social icons HTML block (inline, email-safe) ──────────────────────
+function buildSocialIconsHTML(socials) {
+  if (!socials.length) return '';
+  const icons = socials.map(s =>
+    `<a href="${s.url}" target="_blank" style="display:inline-block;margin-right:8px;text-decoration:none;">${s.svg}</a>`
+  ).join('');
+  return `<div style="margin-top:10px;">${icons}</div>`;
+}
+
+// ─── Generate ────────────────────────────────────────────────────────────────
+async function generateSignatures() {
+  const data = getFormData();
+  if (!data.name || !data.designation || !data.company) {
+    showToast('Please fill in Name, Designation, and Company.');
+    return;
+  }
+
+  const btn = document.getElementById('generate-btn');
+  const spinner = document.getElementById('spinner');
+  const btnLabel = document.getElementById('btn-label');
+  btn.disabled = true; spinner.style.display = 'block'; btnLabel.textContent = 'Generating…';
+
+  const socialsNote = data.socials.length
+    ? `Social media icons to include (show ONLY the SVG icon as a clickable link, no text label):\n` +
+      data.socials.map(s => `- ${s.label}: ${s.url} | SVG: ${s.svg}`).join('\n')
+    : 'No social media links.';
+
+  const othersNote = data.others.length
+    ? `Text-based extra fields:\n` + data.others.map(o => `- ${o.label}: ${o.value}`).join('\n')
+    : 'No extra text fields.';
+
+  const logoNote = data.logo
+    ? `Logo uploaded. Embed this base64 VERBATIM as img src (do not truncate): "${data.logo}". Use width="72" height="auto" style="display:block;margin-bottom:6px"`
+    : 'No logo.';
+
+  const colorNote = data.logo
+    ? 'Analyse the uploaded logo image and harmonise the signature accent colours with the logo palette.'
+    : 'Use professional accent colours — one per signature: navy #1a2744, charcoal #2d2d2d, teal #0e5c6e, burgundy #6e1e2a.';
+
+  const prompt = `You are an expert HTML email signature designer. Generate exactly 4 distinct email signatures.
+
+PERSON:
+Name: ${data.name}
+Title: ${data.designation}
+Company: ${data.company}
+Phone: ${data.phone || '—'}
+Email: ${data.email || '—'}
+
+LOGO: ${logoNote}
+
+SOCIAL MEDIA: ${socialsNote}
+
+EXTRA TEXT FIELDS: ${othersNote}
+
+COLOUR: ${colorNote}
+
+RULES:
+- Return ONLY a raw JSON object, no markdown, no explanation.
+- Schema: { "signatures": [ { "style": "...", "badge": "...", "html": "..." } ] }
+- 4 styles: 1) Minimal & Clean  2) Bold & Corporate  3) Modern Two-column  4) Elegant Classic
+- Inline CSS only. No external resources. No html/head/body tags.
+- For social icons: use the exact SVG strings provided, wrapped in <a href="URL"> tags. Do NOT show text labels for socials — icons only.
+- Extra text fields: show as labelled rows with the exact label and value.
+- Logo: embed base64 verbatim — do NOT shorten it.
+- Each signature must look visually distinct.`;
+
+  const userContent = data.logo
+    ? [{ type:'image', source:{ type:'base64', media_type: detectMime(data.logo), data: data.logo.split(',')[1] }}, { type:'text', text: prompt }]
+    : [{ type:'text', text: prompt }];
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 8000, messages: [{ role:'user', content: userContent }] })
+    });
+    const result = await res.json();
+    if (result.error) throw new Error(result.error.message);
+    const raw   = result.content.map(c => c.text || '').join('');
+    const clean = raw.replace(/^```json\s*/,'').replace(/\s*```$/,'').trim();
+    renderSignatures(JSON.parse(clean).signatures);
+  } catch(err) {
+    showToast('Generation failed — see console.'); console.error(err);
+  } finally {
+    btn.disabled = false; spinner.style.display = 'none'; btnLabel.textContent = '✦ Regenerate Signatures';
+  }
+}
+
+function detectMime(d) {
+  if (d.includes('image/png'))  return 'image/png';
+  if (d.includes('image/webp')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────────
+function renderSignatures(sigs) {
+  const grid = document.getElementById('signatures-grid');
+  grid.innerHTML = '';
+  sigs.forEach((sig, i) => {
+    const card = document.createElement('div');
+    card.className = 'sig-card';
+    card.innerHTML = `
+      <div class="sig-card-header">
+        <span class="sig-style-label">${sig.style || 'Style '+(i+1)}</span>
+        <span class="sig-style-badge">${sig.badge || 'Professional'}</span>
+      </div>
+      <div class="sig-card-body" id="sig-body-${i}">${sig.html}</div>
+      <div class="sig-card-actions">
+        <button class="copy-btn" id="cbh-${i}" onclick="copySigHTML(${i})">📋 Copy HTML</button>
+        <button class="copy-btn" id="cbt-${i}" onclick="copySigText(${i})">📄 Copy Text</button>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function copySigHTML(i) {
+  copyToClipboard(document.getElementById(`sig-body-${i}`).innerHTML,
+    document.getElementById(`cbh-${i}`), 'HTML copied — paste into Gmail / Outlook signature settings.');
+}
+function copySigText(i) {
+  copyToClipboard(document.getElementById(`sig-body-${i}`).innerText,
+    document.getElementById(`cbt-${i}`), 'Plain text copied!');
+}
+</script>
+</body>
+</html>
